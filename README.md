@@ -1,252 +1,367 @@
-# Multi-Agent Software Security Vulnerability Detection and Fix Recommendation System
 
-**CN7050 – Intelligent Systems | Coursework implementation prototype**
+# 🛡️ Multi-Agent Software Bug Detection & Fix Recommendation System
 
-This project implements the proposed software security-vulnerability detection workflow using a LangGraph controller, two supporting Python agents and one primary machine-learning component.
+An AI-powered software analysis application that combines Machine Learning, static code analysis and multi-agent orchestration to identify potentially vulnerable code, investigate possible root causes and recommend corrective actions.
 
-> **Important:** The bundled training data is synthetic and is included only to demonstrate that the software pipeline runs. Its scores must not be presented as real-world defect-detection performance. For the coursework experiment, prepare a documented and appropriately licensed benchmark dataset and retrain the model.
+Built with **Python, LangGraph, Scikit-learn, Tree-sitter and Streamlit**, the system supports individual issue analysis and batch processing across multiple programming languages.
 
-## 1. System overview
+## 🚀 Overview
+
+The system analyses source code alongside issue descriptions, error logs and test results to provide developers with structured diagnostic insights.
+
+It combines a Random Forest classification model with syntax-tree analysis and configurable code-pattern checks. LangGraph coordinates the workflow, manages shared state and maintains an execution trace for each analysis.
+
+The application supports two analysis modes:
+
+- **Single Issue Analysis:** Investigate an individual software issue and receive a structured analysis.
+- **Batch Analysis:** Upload a CSV containing multiple software issues and generate downloadable reports.
+
+## ✨ Key Features
+
+- **Multi-agent architecture:** Separates planning, vulnerability detection, root-cause analysis and fix recommendations.
+- **Machine Learning classification:** Uses TF-IDF and Random Forest to classify code as potentially vulnerable or safe.
+- **Multilingual code analysis:** Uses Tree-sitter syntax parsing for Python, JavaScript, TypeScript, Java, C, C++, PHP, Ruby and Go.
+- **Root Cause Analysis:** Examines syntax-tree information, error logs and selected code patterns.
+- **Fix recommendations:** Provides suggested corrective actions and testing guidance.
+- **LangGraph orchestration:** Coordinates agent execution through shared workflow state.
+- **Single issue analysis:** Processes source code, descriptions, error logs and supplied test results.
+- **Batch processing:** Analyses multiple issues through CSV uploads.
+- **Model evaluation:** Supports classification metrics, confusion matrices, ROC curves, precision-recall curves and language-wise evaluation.
+- **Interactive dashboard:** Built with Streamlit, including execution traces and downloadable JSON/CSV results.
+- **Local execution:** No paid LLM API or external AI service is required.
+
+## 🏗️ System Architecture
 
 ```mermaid
 flowchart TD
-    A[Developer submits bug report, source code, logs and test information] --> B[Streamlit interface / CSV input]
-    B --> C[LangGraph workflow controller]
-    C --> D[Planning Agent]
-    D -->|validated and prepared record| E[Random Forest ML component]
-    E -->|defect prediction and probability| F[Fix and Validation Agent]
-    F --> G[Root-cause hypothesis and fix recommendations]
-    F --> H[Tree-sitter syntax and AST checks: 9 languages]
-    G --> I[Results and human review]
-    H --> I
-    I --> J[CSV / JSON outputs]
-    J -. confirmed fixes can inform future labelled data .-> K[Dataset curation and model retraining]
+    A[Developer Input / CSV Upload] --> B[Streamlit Interface]
+    B --> C[LangGraph Controller]
+    C --> D[Agent 1: Planning and Data Collection]
+    D --> E[Agent 2: ML Bug Detection]
+    E --> F[Agent 3: Root Cause Analysis]
+    F --> G[Agent 4: Fix Recommendation and Validation]
+    G --> H[Structured Analysis Results]
+    H --> I[Dashboard and JSON / CSV Reports]
 ```
 
-### Main components
+### Agent Responsibilities
 
-1. **Planning Agent** – validates the issue record, normalises fields and prepares the bug report, source code, error log and supplied test information.
-2. **Main ML component – Random Forest** – predicts whether an issue is likely to contain vulnerable code (`1`) or safe code (`0`) using TF-IDF text features and Python source-code metrics.
-3. **Root Cause Analysis Agent** – inspects multilingual syntax trees, supplied diagnostics and configured heuristic patterns.
-4. **Fix and Validation Agent** – checks syntax-tree error nodes, recommends corrective actions and reports what should be tested.
-5. **LangGraph controller** – coordinates the components through shared workflow state and records the execution trace.
-6. **Streamlit interface** – accepts one issue or a batch CSV, displays the agent outputs and provides downloadable JSON/CSV results.
+| Component | Responsibility |
+|---|---|
+| **Agent 1 – Planning and Data Collection** | Validates issue records, normalises input fields and prepares source code, descriptions, error logs and supplied test information. |
+| **Agent 2 – Bug Detection and Classification** | Uses a Random Forest model to classify code as potentially vulnerable or safe. |
+| **Agent 3 – Root Cause Analysis** | Examines Tree-sitter syntax trees, syntax-error nodes, supplied diagnostics and selected code patterns. |
+| **Agent 4 – Fix Recommendation and Validation** | Generates diagnostic categories, corrective recommendations and testing guidance. |
+| **LangGraph Controller** | Coordinates workflow execution, manages state transitions and records the agent execution trace. |
 
-## 2. What the system does (and does not do)
+## 🧠 Machine Learning Approach
 
-- The Random Forest performs **binary safe/vulnerable-code prediction**: defective / non-defective.
-- The Fix and Validation Agent derives rule-based diagnostic categories such as syntax errors, exception-handling weaknesses, mutable-default risks and selected security concerns. These are not predictions from a separate multi-class ML model.
-- Agent 3 uses the `tree-sitter-language-pack` grammars for nine languages. This provides syntax-tree parsing and syntax-error-node detection, not full compiler/type checking or complete security analysis. The ML feature extractor still includes additional Python-specific structural metrics; these are distinct from Agent 3 parser support.
-- The system uses Tree-sitter syntax trees for Python, JavaScript, TypeScript, Java, C, C++, PHP, Ruby and Go, plus conservative selected code-pattern rules. It does **not** execute uploaded source code or run uploaded test files.
-- Add test output in the **Test results** field. The Fix and Validation Agent will consider the supplied output when preparing its recommendations.
-- To validate a suggested correction, the developer should review it, make the change in their own editor and run the project's tests manually in their normal development environment.
-- Suggested fixes are guidance only. **No patch is applied automatically.**
-- No Docker installation, external LLM or paid API is required.
+The vulnerability classification component uses a Scikit-learn pipeline combining TF-IDF text features, source-code metrics and a Random Forest classifier.
 
-## 3. Project structure
+### Feature Engineering
+
+The system extracts information from source code and issue descriptions, including:
+
+- TF-IDF features using unigrams and bigrams.
+- Python-specific structural code metrics.
+- Issue descriptions and error-log context.
+- Additional structured information supplied with the issue.
+
+### Classification
+
+The Random Forest model performs binary classification:
+
+| Label | Meaning |
+|---|---|
+| 0 | Safe / non-vulnerable |
+| 1 | Vulnerable |
+
+The training workflow supports baseline model evaluation and Random Forest hyperparameter tuning using RandomizedSearchCV and stratified cross-validation.
+
+The tuned model is saved as:
+
+`models/bug_classifier.joblib`
+
+Evaluation artefacts include:
+
+- Accuracy, precision, recall and F1-score.
+- Confusion matrices.
+- ROC curves.
+- Precision-recall curves.
+- Classification reports.
+- Language-wise evaluation metrics.
+
+The classification model is one component of the system. Root-cause categories and corrective recommendations are generated using separate analysis rules, not a second multi-class ML classifier.
+
+## 🔍 Multilingual Static Code Analysis
+
+Tree-sitter is used to parse source code and inspect syntax-tree structures.
+
+Supported languages:
+
+| Language | Parser Support |
+|---|---|
+| Python | ✅ |
+| JavaScript | ✅ |
+| TypeScript | ✅ |
+| Java | ✅ |
+| C | ✅ |
+| C++ | ✅ |
+| PHP | ✅ |
+| Ruby | ✅ |
+| Go | ✅ |
+
+The analysis can identify syntax-error nodes and inspect selected code patterns.
+
+The implementation also includes Python-specific structural metrics for machine-learning feature extraction. Parser support does not imply complete semantic analysis, compiler validation or comprehensive vulnerability detection.
+
+## 🛠️ Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Programming Language | Python |
+| Agent Orchestration | LangGraph |
+| Machine Learning | Scikit-learn, Random Forest |
+| Text Processing | TF-IDF |
+| Static Code Analysis | Tree-sitter, tree-sitter-language-pack |
+| Frontend | Streamlit |
+| Data Processing | Pandas, NumPy |
+| Model Persistence | Joblib |
+| Hyperparameter Tuning | RandomizedSearchCV |
+| Testing | Pytest |
+| Version Control | Git, GitHub |
+
+## 📂 Project Structure
 
 ```text
-CN7050_MultiAgent_Bug_Detection_Project/
-├── app.py                         # Streamlit interface
-├── pyproject.toml                 # Package and dependency configuration
+bug_detection_recommendation_system/
+│
+├── app.py
+├── fix_evaluation_metrics.py
+├── pyproject.toml
 ├── requirements.txt
-├── data/
-│   ├── demo_bug_training.csv      # Synthetic demonstration training data
-│   └── example_issues.csv         # Example issue input
-├── models/                        # Generated model and training metrics
-├── outputs/                       # CLI output location
+│
+├── models/
+│   ├── bug_classifier.joblib
+│   ├── training_metrics.json
+│   └── best_parameters.json
+│
 ├── scripts/
 │   ├── generate_demo_dataset.py
 │   ├── train_model.py
+│   ├── train_from_huggingface.py
 │   └── run_workflow.py
-├── src/bugfix_agent/
-│   ├── agents/                    # Planning, detection and fix/validation agents
-│   ├── ml/                        # Feature extraction and Random Forest training
-│   ├── orchestration/             # LangGraph controller and state
-│   └── service.py
-├── tests/                         # Unit and workflow tests
-└── docs/                          # Architecture, datasets and coursework guidance
+│
+├── src/
+│   └── bugfix_agent/
+│       ├── agents/
+│       ├── ml/
+│       ├── orchestration/
+│       └── service.py
+│
+└── tests/
 ```
 
-## 4. Setup on macOS
+Generated model and evaluation files may vary depending on the training workflow.
 
-Python 3.10 or newer is required. Python 3.12 is recommended.
+## ⚙️ Installation and Setup
+
+### Prerequisites
+
+- Python 3.10 or higher (Python 3.12 recommended).
+- pip.
+- Internet connection when installing dependencies or streaming a Hugging Face dataset.
+
+### 1. Clone the repository
 
 ```bash
-cd CN7050_MultiAgent_Bug_Detection_Project
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+git clone https://github.com/srisathvika/bug_detection_recommendation_system.git
 
-The project installs `tree-sitter-language-pack` for syntax-tree parsing across the nine configured languages.
+cd bug_detection_recommendation_system
 ```
 
-If editable installation is not required, use:
+### 2. Create a virtual environment
+
+**macOS / Linux**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**Windows**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+### 3. Install dependencies
+
+Using the project configuration:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
+
+Alternatively, install using the requirements file:
 
 ```bash
 python -m pip install -r requirements.txt
-export PYTHONPATH="$PWD/src"
 ```
 
-## 5. Train the Random Forest model
-
-The bundled synthetic dataset can be regenerated and used to check that the training pipeline works:
-
-```bash
-python scripts/generate_demo_dataset.py
-python scripts/train_model.py
-```
-
-The training script:
-
-- checks for the required `source_code` and `label` columns;
-- requires both labels (`0` and `1`);
-- uses a stratified **70% training / 15% validation / 15% test** split;
-- creates TF-IDF features (unigrams and bigrams) and source-code metrics;
-- fits the Random Forest classifier;
-- saves the model to `models/bug_classifier.joblib`;
-- saves split counts, accuracy, precision, recall, F1, confusion matrix and classification report to `models/training_metrics.json`.
-
-The training workflow fits a baseline Random Forest, then tunes the same algorithm with `RandomizedSearchCV` and stratified cross-validation on the training partition only. The held-out test partition is not used for parameter selection. The tuned model is saved for the Streamlit app. The evaluation artifacts include baseline/tuned metrics, confusion matrices, ROC and precision–recall curves, classification reports and language-wise metrics. This is parameter tuning of Random Forest, not a comparison of different ML algorithms.
-
-### Training dataset columns
-
-| Column | Required? | Meaning |
-|---|---|---|
-| `source_code` | Yes | Python code associated with the issue |
-| `label` | Yes | `1` for vulnerable; `0` for safe/non-vulnerable |
-| `description` | No | Issue description or bug report |
-| `error_log` | No | Exception text or stack trace |
-| `test_results` | No | Supplied test result context |
-| `expected_behavior` | No | Expected result |
-| `actual_behavior` | No | Observed result |
-| `language` | No | Language label; defaults to Python |
-| `issue_id` | No | Dataset record identifier |
-
-Do not include a test record's reference fix or post-fix code in inference-time features. Keep train, validation and test partitions separated by project or issue where appropriate to reduce leakage.
-
-## 6. Run the application
+### 4. Launch the application
 
 ```bash
 streamlit run app.py
 ```
 
-The model is trained automatically on the bundled synthetic data the first time the application runs if the model artefact does not exist. Replace the demo data with a suitable labelled benchmark before conducting the final academic evaluation.
+Open the local URL displayed in your terminal, usually:
 
-### Single issue analysis
+`http://localhost:8501`
 
-Open **Single issue analysis**, enter the issue description, source code, error log and any test output, then select **Run multi-agent analysis**. The application displays:
+## 🏋️ Model Training
 
-- the Planning Agent's prepared record;
-- the Random Forest prediction, probability and confidence;
-- the Fix and Validation Agent's root-cause hypothesis, diagnostic categories, static findings and recommendations;
-- the LangGraph execution trace;
-- a downloadable JSON result.
+### Option 1: Train using the demonstration dataset
 
-### Batch CSV analysis
-
-Open **Batch CSV analysis** and upload a CSV containing at least a `source_code` column. The other supported columns are `issue_id`, `description`, `error_log`, `test_results`, `expected_behavior`, `actual_behavior`, `historical_fix` and `language`. The application provides downloadable summary CSV and full JSON traces.
-
-### Input template
-
-The application provides a downloadable CSV template with these columns:
-
-```text
-issue_id,description,source_code,error_log,test_results,expected_behavior,actual_behavior,historical_fix,language
-```
-
-The issue-analysis input does not require a label. The `label` field is required only when training the supervised classifier.
-
-## 7. Run the workflow from the command line
+Generate the demonstration data:
 
 ```bash
-python scripts/run_workflow.py data/example_issues.csv --output outputs/workflow_results.json
+python scripts/generate_demo_dataset.py
 ```
 
-The JSON file contains the prepared record, prediction, fix report, status and agent trace for each issue.
+Train the classifier:
 
-## 8. Run the project's own tests
+```bash
+python scripts/train_model.py
+```
 
-These tests check the application components; they do not execute code uploaded by a user.
+The training pipeline:
+
+1. Validates the required dataset columns.
+2. Creates stratified training, validation and testing partitions.
+3. Extracts TF-IDF features and source-code metrics.
+4. Trains the baseline Random Forest classifier.
+5. Tunes Random Forest hyperparameters.
+6. Evaluates the model on the held-out test partition.
+7. Saves the trained model and evaluation artefacts.
+
+**Note:** The bundled demonstration data is synthetic. Its evaluation metrics are useful for verifying the pipeline, not establishing real-world software vulnerability detection performance.
+
+### Option 2: Train using Hugging Face streaming
+
+The project also supports bounded streaming of a multilingual dataset.
+
+Install the optional dependency:
+
+```bash
+python -m pip install -e ".[huggingface]"
+```
+
+Run the training workflow:
+
+```bash
+python scripts/train_from_huggingface.py \
+    --max-records 40000 \
+    --seed 42 \
+    --n-iter 8 \
+    --cv-folds 3
+```
+
+This workflow streams a bounded sample rather than downloading the complete dataset archive. It prepares the data, trains and tunes the Random Forest model, and generates evaluation artefacts.
+
+## 🖥️ Using the Application
+
+### Single Issue Analysis
+
+1. Open the application in Streamlit.
+2. Select **Single Issue Analysis**.
+3. Enter the issue description and source code.
+4. Add an error log or test output where available.
+5. Select **Run Multi-Agent Analysis**.
+6. Explore the classification, root-cause analysis, recommendations and workflow trace.
+7. Download the structured JSON result.
+
+### Batch CSV Analysis
+
+1. Select **Batch CSV Analysis**.
+2. Download the provided input template.
+3. Add the software issue records.
+4. Upload the completed CSV.
+5. Run the multi-agent analysis.
+6. Download the summary CSV and detailed JSON results.
+
+### Supported Input Fields
+
+| Field | Required | Description |
+|---|---|---|
+| issue_id | No | Issue identifier |
+| source_code | Yes | Source code associated with the issue |
+| description | No | Bug report or issue description |
+| error_log | No | Exception details or stack trace |
+| test_results | No | Developer-supplied test output |
+| expected_behavior | No | Expected system behaviour |
+| actual_behavior | No | Observed system behaviour |
+| historical_fix | No | Historical fix context |
+| language | No | Programming language |
+
+The `label` field is needed for model training, not for normal issue analysis.
+
+## 📊 Evaluation and Outputs
+
+The training and evaluation workflows can generate:
+
+| Output | Description |
+|---|---|
+| `models/bug_classifier.joblib` | Trained Random Forest model |
+| `models/training_metrics.json` | Training and evaluation metrics |
+| `models/best_parameters.json` | Selected hyperparameters |
+| `outputs/confusion_matrices.png` | Baseline and tuned confusion matrices |
+| `outputs/roc_curves.png` | ROC curves |
+| `outputs/precision_recall_curves.png` | Precision-recall curves |
+| `outputs/language_wise_metrics.csv` | Evaluation by programming language |
+| `outputs/model_comparison.csv` | Baseline versus tuned model comparison |
+
+## 🧪 Testing
+
+Run the project's automated tests using:
 
 ```bash
 pytest
 ```
 
-For a project being analysed by the application, review the recommended correction, update the code in your own development environment and run its test suite manually. Copy relevant test output into the application's **Test results** field for the agent to consider.
+The tests validate application components and workflow behaviour. They do not execute source code uploaded for analysis.
 
-## 9. Datasets and academic use
+## 🔐 Security and Responsible Use
 
-The coursework brief suggests SWE-bench Lite, BugsInPy, ManySStuBs4J and Defects4J. Their formats, languages and licences differ; they are not interchangeable or directly ingested by this prototype without preparation.
+- Treat source code, issue descriptions and error logs as potentially confidential.
+- Do not upload proprietary code, credentials, access tokens or personal information without authorisation.
+- Uploaded source code is not executed by the application.
+- Uploaded test files are not run automatically.
+- Suggested fixes are recommendations only; no source-code patches are automatically applied.
+- Developers must review recommendations and run appropriate tests in their own development environment.
+- Model probabilities are not calibrated guarantees. A high score does not prove a vulnerability, and a low score does not prove code is safe.
+- Tree-sitter parsing and heuristic rules do not constitute a complete security audit.
+- Validate the system with properly labelled, appropriately licensed benchmark datasets before making performance claims.
 
-- **BugsInPy** is a suitable starting point for this Python AST prototype. Curate records into the training schema and preserve project/bug identifiers.
-- **SWE-bench Lite** is a repository-level issue-to-patch benchmark and requires repository checkout, environment setup and issue/patch processing. It is not a simple labelled source-code CSV.
-- **Defects4J** and **ManySStuBs4J** are Java-oriented. They require Java parsing and language-specific feature extraction before they can be analysed in the same way by this Python prototype.
+## 🔮 Future Improvements
 
-See [`docs/DATASET_PREPARATION.md`](docs/DATASET_PREPARATION.md) before converting a benchmark. Record dataset version, licence, selection criteria, preprocessing, label definition, project-level split strategy and excluded records in the coursework report.
+- Improve vulnerability classification with larger, high-quality benchmark datasets.
+- Expand language-specific feature extraction.
+- Improve root-cause localisation using repository and test-failure context.
+- Expand security-pattern detection and validation.
+- Improve model calibration and explainability.
+- Introduce more comprehensive unit and integration testing.
+- Explore controlled automated patch validation with an isolated execution environment.
+- Improve workflow observability and diagnostic reporting.
 
-## 10. Security, privacy and ethical considerations
+## 👩‍💻 Author
 
-- Treat issue descriptions, source code and logs as potentially confidential.
-- Do not upload proprietary code, credentials, access tokens or personal data without authorisation.
-- The application does not call YouTube, GitHub or external AI services and does not send code to an external model.
-- The application does not execute submitted source code or uploaded tests.
-- Do not apply a suggested patch automatically. A developer must inspect and approve any correction and run suitable tests.
-- Model probabilities are not calibrated confidence guarantees. A low score does not prove code is safe, and a high score does not prove a defect exists.
-- Evaluate false positives and false negatives across projects and languages. Do not present metrics from the synthetic demonstration dataset as general performance.
-- Preserve dataset licences and follow institutional and repository terms.
+**Sri Sathvika Mudari**
 
-## 11. Coursework evidence to capture
+[GitHub](https://github.com/srisathvika) · [LinkedIn](https://linkedin.com/in/srisathvika-mudari)
 
-Capture screenshots from your own execution and retain the corresponding CSV/JSON outputs. See [`docs/COURSEWORK_EVIDENCE_CHECKLIST.md`](docs/COURSEWORK_EVIDENCE_CHECKLIST.md). Evidence should include the input record, each agent's output, the LangGraph trace, training split and metrics, batch outputs and the three Streamlit tabs.
+---
 
-## 12. Limitations and future work
-
-- Replace the synthetic demonstration dataset with a properly labelled software-defect benchmark.
-- Use project-aware or time-aware splitting to reduce data leakage.
-- Expand bug-type classification beyond binary safe/vulnerable-code prediction; current diagnostic categories are rule-based.
-- Expand and validate language-specific security rules; Tree-sitter parsing alone does not provide full semantic or security analysis.
-- Improve root-cause localisation using repository context and test-failure localisation.
-- Evaluate per-project precision/recall, calibration, localisation accuracy and patch acceptance rate.
-- Consider controlled automated test execution only as future work, with a separately designed security boundary. It is not part of this simplified implementation.
-- Add an explicitly curated feedback dataset. The current workflow does not automatically retrain from user actions.
-
-This project is an academic prototype, not a production autonomous repair service.
-
-
-## Four-agent workflow
-
-1. **Agent 1 – Planning and Data Collection:** validates and prepares issue records.
-2. **Agent 2 – Bug Detection and Classification:** uses the Random Forest model for binary safe/vulnerable-code prediction.
-3. **Agent 3 – Root Cause Analysis:** inspects multilingual Tree-sitter syntax trees, configured heuristic patterns and supplied error logs.
-4. **Agent 4 – Fix Recommendation and Validation:** produces recommendations, syntax status and a review of developer-supplied test output.
-
-LangGraph is the controller, not a fifth agent. The system does not automatically apply patches or execute uploaded code/tests.
-
-## Train from a Hugging Face link without downloading the full dataset
-
-See `docs/HUGGING_FACE_STREAMING.md`. Install the optional dependency with `python -m pip install -e ".[huggingface]"`, then run `python scripts/train_from_huggingface.py --max-records 10000 --seed 42`. The trainer reservoir-samples a bounded multilingual subset across the streamed split, records the language distribution, and saves the trained model and metrics. The full dataset archive is not downloaded. Agent 3 syntax-tree parsing and syntax-error-node checks are configured for all nine languages; some ML structural metrics remain Python-specific.
-
-
-## 10. Train and tune on the multilingual Hugging Face dataset
-
-Activate the project virtual environment, then run:
-
-```bash
-python scripts/train_from_huggingface.py --max-records 40000 --seed 42 --n-iter 8 --cv-folds 3
-```
-
-This streams the selected Hugging Face training split, maps the dataset's `0` label to vulnerable and `1` label to safe into the project convention (`0=safe`, `1=vulnerable`), creates a stratified train/validation/test split, and tunes only Random Forest hyperparameters. The tuned classifier is written to `models/bug_classifier.joblib`.
-
-Generated evidence files:
-
-- `models/training_metrics.json` – split counts, baseline/tuned test metrics, classification reports, confusion matrices and best parameters.
-- `models/best_parameters.json` – selected Random Forest hyperparameters.
-- `outputs/confusion_matrices.png` – baseline and tuned confusion matrices.
-- `outputs/roc_curves.png` – ROC curves for both Random Forest models.
-- `outputs/precision_recall_curves.png` – precision–recall curves.
-- `outputs/language_wise_metrics.csv` – tuned model metrics by programming language.
-- `outputs/model_comparison.csv` – baseline versus tuned test metrics.
-
-Open the Streamlit app and select **Model evaluation** to view and download these results. For faster iteration, use a smaller `--max-records` value and/or `--n-iter 5`. Do not use the test set to choose a threshold or parameters. The metrics are evidence for this dataset split, not a guarantee of real-world vulnerability detection. The home-screen SQL injection example is illustrative and is passed to the real model; its prediction is not hardcoded.
+⭐ If you find this project useful, feel free to explore the repository and contribute.
