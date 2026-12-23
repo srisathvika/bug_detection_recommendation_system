@@ -1,0 +1,14 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.streamlit/secrets.toml
+models/*.joblib
+models/*.json
+outputs/*
+!outputs/.gitkeep
+.DS_Store
+data/
+docs/

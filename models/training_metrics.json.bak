@@ -1,0 +1,77 @@
+{
+  "rows": 8000,
+  "train_rows": 5600,
+  "validation_rows": 1200,
+  "test_rows": 1200,
+  "train_class_distribution": {
+    "0": 2760,
+    "1": 2840
+  },
+  "validation_class_distribution": {
+    "0": 591,
+    "1": 609
+  },
+  "test_class_distribution": {
+    "0": 592,
+    "1": 608
+  },
+  "validation_accuracy": 0.6391666666666667,
+  "validation_precision": 0.6538461538461539,
+  "validation_recall": 0.6141215106732348,
+  "validation_f1": 0.6333615580016935,
+  "accuracy": 0.6566666666666666,
+  "precision": 0.6601307189542484,
+  "recall": 0.6644736842105263,
+  "f1": 0.6622950819672131,
+  "confusion_matrix": [
+    [
+      384,
+      208
+    ],
+    [
+      204,
+      404
+    ]
+  ],
+  "classification_report": {
+    "safe": {
+      "precision": 0.6530612244897959,
+      "recall": 0.6486486486486487,
+      "f1-score": 0.6508474576271186,
+      "support": 592.0
+    },
+    "vulnerable": {
+      "precision": 0.6601307189542484,
+      "recall": 0.6644736842105263,
+      "f1-score": 0.6622950819672131,
+      "support": 608.0
+    },
+    "accuracy": 0.6566666666666666,
+    "macro avg": {
+      "precision": 0.6565959717220221,
+      "recall": 0.6565611664295875,
+      "f1-score": 0.6565712697971658,
+      "support": 1200.0
+    },
+    "weighted avg": {
+      "precision": 0.6566431016851184,
+      "recall": 0.6566666666666666,
+      "f1-score": 0.6566475872927665,
+      "support": 1200.0
+    }
+  },
+  "note": "Labels: 0=safe/non-vulnerable, 1=vulnerable. The test set is held out from hyperparameter selection. Scores describe this dataset and split; they do not guarantee detection of all software vulnerabilities or general logical bugs.",
+  "language_distribution": {
+    "c": 1640,
+    "c++": 589,
+    "go": 194,
+    "java": 504,
+    "javascript": 2063,
+    "php": 1889,
+    "python": 526,
+    "ruby": 453,
+    "typescript": 142
+  },
+  "eligible_records_seen_in_stream": 31882,
+  "sampling_method": "reservoir sampling"
+}
